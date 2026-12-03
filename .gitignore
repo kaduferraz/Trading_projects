@@ -1,0 +1,14 @@
+# Secrets: never upload
+.env
+.env.*
+*.key
+
+# Virtual environments: too big, and they only work on your machine
+venv/
+.venv/
+env/
+
+# Python cache files
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
