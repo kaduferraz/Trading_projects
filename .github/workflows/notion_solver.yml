@@ -1,0 +1,52 @@
+# Resolve sozinho os exercícios de inglês que aparecem no Notion.
+# Roda a cada 10 minutos: se não houver exercício "To solve", termina em segundos sem chamar o Claude.
+name: Notion English solver
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"   # a cada 10 minutos (o GitHub pode atrasar alguns minutos)
+  workflow_dispatch:          # botão "Run workflow" na aba Actions
+    inputs:
+      dry_run:
+        description: "Só mostrar no log, sem escrever no Notion"
+        type: boolean
+        default: false
+      language:
+        description: "Idioma das explicações (vazio = variável do repositório ou Brazilian Portuguese)"
+        type: string
+        default: ""
+
+# Nunca duas execuções ao mesmo tempo: evita resolver o mesmo exercício duas vezes
+concurrency:
+  group: notion-solver
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  solve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: API Anthropic
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: API Anthropic/requirements-notion.txt
+
+      - run: pip install -r requirements-notion.txt
+
+      - name: Resolver exercícios pendentes
+        run: python notion_solver.py
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          NOTION_DATABASE_ID: ${{ secrets.NOTION_DATABASE_ID }}
+          EXPLANATION_LANGUAGE: ${{ inputs.language || vars.EXPLANATION_LANGUAGE || 'Brazilian Portuguese' }}
+          DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
